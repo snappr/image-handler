@@ -6,7 +6,6 @@ function handler(event) {
     if(event.request.headers && event.request.headers.accept && event.request.headers.accept.value) {
         event.request.headers.accept.value = event.request.headers.accept.value.indexOf("image/webp") > -1 ? "image/webp" : ""
     }
-    // S3 Object Lambda answers 501 to a Range request, so drop it and serve the whole image.
     if (event.request.headers && event.request.headers.range) {
         delete event.request.headers.range;
     }
