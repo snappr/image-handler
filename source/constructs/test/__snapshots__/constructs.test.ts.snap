@@ -173,6 +173,14 @@ exports[`Dynamic Image Transformation for Amazon CloudFront Stack Snapshot 1`] =
     },
   },
   "Mappings": {
+    "AWSCloudFrontPartitionHostedZoneIdMap": {
+      "aws": {
+        "zoneId": "Z2FDTNDATAQYW2",
+      },
+      "aws-cn": {
+        "zoneId": "Z3RFFRIM2A3IF5",
+      },
+    },
     "Solution": {
       "Config": {
         "AnonymousUsage": "Yes",
@@ -326,67 +334,18 @@ exports[`Dynamic Image Transformation for Amazon CloudFront Stack Snapshot 1`] =
     "ApiEndpoint": {
       "Description": "Link to API endpoint for sending image requests to.",
       "Value": {
-        "Fn::If": [
-          "CommonResourcesUseExistingCloudFrontDistributionConditionEBC48184",
-          {
-            "Fn::Join": [
-              "",
-              [
-                "https://",
-                {
-                  "Fn::GetAtt": [
-                    "CommonResourcesCustomResourcesCustomResourceValidateExistingDistribution34A6673C",
-                    "DistributionDomainName",
-                  ],
-                },
-              ],
-            ],
-          },
-          {
-            "Fn::If": [
-              "CommonResourcesDisableS3ObjectLambdaCondition017AC33C",
-              {
-                "Fn::Join": [
-                  "",
-                  [
-                    "https://",
-                    {
-                      "Fn::If": [
-                        "CommonResourcesUseExistingCloudFrontDistributionConditionEBC48184",
-                        "",
-                        {
-                          "Fn::GetAtt": [
-                            "BackEndImageHandlerCloudFrontApiGatewayLambdaCloudFrontToApiGatewayCloudFrontDistribution03AA31B2",
-                            "DomainName",
-                          ],
-                        },
-                      ],
-                    },
-                  ],
-                ],
-              },
-              {
-                "Fn::Join": [
-                  "",
-                  [
-                    "https://",
-                    {
-                      "Fn::If": [
-                        "CommonResourcesUseExistingCloudFrontDistributionConditionEBC48184",
-                        "",
-                        {
-                          "Fn::GetAtt": [
-                            "BackEndImageHandlerCloudFrontDistributionB5464C90",
-                            "DomainName",
-                          ],
-                        },
-                      ],
-                    },
-                  ],
-                ],
-              },
-            ],
-          },
+        "Fn::Join": [
+          "",
+          [
+            "https://",
+            {
+              "Ref": "DomainNameParameter",
+            },
+            ".",
+            {
+              "Ref": "ZoneNameParameter",
+            },
+          ],
         ],
       },
     },
@@ -446,6 +405,18 @@ exports[`Dynamic Image Transformation for Amazon CloudFront Stack Snapshot 1`] =
         ],
       },
     },
+    "ImageHandlerSecretKey": {
+      "Description": "The name of the secret key containing the image handler secret.",
+      "Value": {
+        "Ref": "SecretsManagerKeyParameter",
+      },
+    },
+    "ImageHandlerSecretName": {
+      "Description": "The name of the secret containing the image handler secret key.",
+      "Value": {
+        "Ref": "SecretsManagerSecretParameter",
+      },
+    },
     "LogRetentionPeriod": {
       "Description": "Number of days for event logs from Lambda to be retained in CloudWatch.",
       "Value": {
@@ -473,6 +444,10 @@ exports[`Dynamic Image Transformation for Amazon CloudFront Stack Snapshot 1`] =
       "Default": "/cdk-bootstrap/hnb659fds/version",
       "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]",
       "Type": "AWS::SSM::Parameter::Value<String>",
+    },
+    "CertificateArnParameter": {
+      "Description": "The ARN of the certificate to use for the CloudFront distribution.",
+      "Type": "String",
     },
     "CloudFrontPriceClassParameter": {
       "AllowedValues": [
@@ -505,6 +480,10 @@ exports[`Dynamic Image Transformation for Amazon CloudFront Stack Snapshot 1`] =
       ],
       "Default": "Yes",
       "Description": "Would you like to deploy a demo UI to explore the features and capabilities of this solution? This will create an additional Amazon S3 bucket and Amazon CloudFront distribution in your account.",
+      "Type": "String",
+    },
+    "DomainNameParameter": {
+      "Description": "The domain name to use for the CloudFront distribution.",
       "Type": "String",
     },
     "EnableDefaultFallbackImageParameter": {
@@ -618,6 +597,14 @@ exports[`Dynamic Image Transformation for Amazon CloudFront Stack Snapshot 1`] =
       ],
       "Default": "No",
       "Description": "If you would like to use an existing CloudFront distribution, select 'Yes'. Otherwise, select 'No' to create a new CloudFront distribution. This option will require additional manual setup after deployment. Please refer to the implementation guide for details: https://docs.aws.amazon.com/solutions/latest/serverless-image-handler/attaching-existing-distribution.html",
+      "Type": "String",
+    },
+    "ZoneIdParameter": {
+      "Description": "The Route 53 zone ID to use for the CloudFront distribution domain name.",
+      "Type": "String",
+    },
+    "ZoneNameParameter": {
+      "Description": "The Route 53 zone name to use for the CloudFront distribution domain name.",
       "Type": "String",
     },
   },
@@ -885,6 +872,47 @@ function processQueryParams(querystring) {
         },
       },
       "Type": "AWS::CloudFront::CachePolicy",
+    },
+    "BackEndDistributionARecordF0B81985": {
+      "Properties": {
+        "AliasTarget": {
+          "DNSName": {
+            "Fn::GetAtt": [
+              "BackEndImageHandlerCloudFrontDistributionB5464C90",
+              "DomainName",
+            ],
+          },
+          "HostedZoneId": {
+            "Fn::FindInMap": [
+              "AWSCloudFrontPartitionHostedZoneIdMap",
+              {
+                "Ref": "AWS::Partition",
+              },
+              "zoneId",
+            ],
+          },
+        },
+        "HostedZoneId": {
+          "Ref": "ZoneIdParameter",
+        },
+        "Name": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Ref": "DomainNameParameter",
+              },
+              ".",
+              {
+                "Ref": "ZoneNameParameter",
+              },
+              ".",
+            ],
+          ],
+        },
+        "Type": "A",
+      },
+      "Type": "AWS::Route53::RecordSet",
     },
     "BackEndImageHandlerCloudFrontApiGatewayLambdaApiAccessLogGroup9B786692": {
       "Condition": "CommonResourcesDisableS3ObjectLambdaCondition017AC33C",
@@ -1535,6 +1563,22 @@ function processQueryParams(querystring) {
       "Condition": "BackEndDeployS3OLDistribution869FCC7C",
       "Properties": {
         "DistributionConfig": {
+          "Aliases": [
+            {
+              "Fn::Join": [
+                "",
+                [
+                  {
+                    "Ref": "DomainNameParameter",
+                  },
+                  ".",
+                  {
+                    "Ref": "ZoneNameParameter",
+                  },
+                ],
+              ],
+            },
+          ],
           "Comment": "Image Handler Distribution for Dynamic Image Transformation for Amazon CloudFront",
           "CustomErrorResponses": [
             {
@@ -1671,6 +1715,13 @@ function processQueryParams(querystring) {
           ],
           "PriceClass": {
             "Ref": "CloudFrontPriceClassParameter",
+          },
+          "ViewerCertificate": {
+            "AcmCertificateArn": {
+              "Ref": "CertificateArnParameter",
+            },
+            "MinimumProtocolVersion": "TLSv1.2_2021",
+            "SslSupportMethod": "sni-only",
           },
         },
         "Tags": [
@@ -2132,6 +2183,7 @@ function handler(event) {
     if(event.request.headers && event.request.headers.accept && event.request.headers.accept.value) {
         event.request.headers.accept.value = event.request.headers.accept.value.indexOf("image/webp") > -1 ? "image/webp" : ""
     }
+    if (event.request.headers) delete event.request.headers.range;
     event.request.querystring = processQueryParams(event.request.querystring).join('&')
     return event.request;
 }
