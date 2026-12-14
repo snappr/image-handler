@@ -101,4 +101,20 @@ describe("index", () => {
     // Ensure an empty string is left
     expect(result.headers.accept.value).toBe("");
   });
+
+  test("should drop the range header, which S3 Object Lambda answers with 501", () => {
+    const event = {
+      request: {
+        headers: {
+          range: { value: "bytes=0-1023" },
+          accept: { value: "image/jpeg" },
+        },
+        querystring: {},
+        uri: "test.com/",
+      },
+    };
+    const result = handler(event);
+    expect(result.headers.range).toBeUndefined();
+    expect(result.headers.accept).toEqual({ value: "" });
+  });
 });

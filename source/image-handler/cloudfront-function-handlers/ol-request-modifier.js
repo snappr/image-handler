@@ -6,6 +6,9 @@ function handler(event) {
     if(event.request.headers && event.request.headers.accept && event.request.headers.accept.value) {
         event.request.headers.accept.value = event.request.headers.accept.value.indexOf("image/webp") > -1 ? "image/webp" : ""
     }
+    if (event.request.headers && event.request.headers.range) {
+        delete event.request.headers.range;
+    }
     event.request.querystring = processQueryParams(event.request.querystring).join('&')
     return event.request;
 }
